@@ -1,5 +1,9 @@
 package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service;
 
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheNames;
+
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.NotificationResponse;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.PagedResponse;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.entity.CurrentUser;
@@ -42,6 +46,12 @@ public class NotificationInboxService {
      * Retrieve the authenticated user's notification inbox.
      * Page numbering is 1-based at the API level.
      */
+    @Cacheable(
+            cacheNames = CacheNames.NOTIFICATION_INBOX,
+            key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys)." +
+                    "userPage(@currentUserService.getCurrentUser().id, #page, #size," +
+                    " #sortBy + ':' + #direction + ':' + #unreadOnly + ':' + #archived)"
+    )
     public PagedResponse<NotificationResponse> getInbox(
             int page,
             int size,
@@ -76,6 +86,12 @@ public class NotificationInboxService {
     }
 
 
+
+    @Cacheable(
+            cacheNames = CacheNames.NOTIFICATION_HISTORY,
+            key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys)." +
+                    "userPage(@currentUserService.getCurrentUser().id, #page, #size, 'history')"
+    )
     public PagedResponse<NotificationResponse> getHistory(int page, int size) {
         CurrentUser currentUser = currentUserService.getCurrentUser();
         validatePagination(page, size);
@@ -86,6 +102,11 @@ public class NotificationInboxService {
     }
 
     /* Retrieve one notification belonging to the authenticated user. */
+    @Cacheable(
+            cacheNames = CacheNames.NOTIFICATION_INBOX,
+            key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys)." +
+                    "userResource(@currentUserService.getCurrentUser().id, #notificationId)"
+    )
     public NotificationResponse getNotification(UUID notificationId) {
 
         CurrentUser currentUser = currentUserService.getCurrentUser();
@@ -102,6 +123,11 @@ public class NotificationInboxService {
      * Return the unread count for the authenticated user's
      * active inbox.
      */
+    @Cacheable(
+            cacheNames = CacheNames.NOTIFICATION_UNREAD_COUNT,
+            key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys)." +
+                    "user(@currentUserService.getCurrentUser().id)"
+    )
     public long getUnreadCount() {
 
         CurrentUser currentUser = currentUserService.getCurrentUser();
@@ -118,6 +144,13 @@ public class NotificationInboxService {
      * calling it repeatedly does not change the original readAt.
      */
     @Transactional
+    @CacheEvict(
+            cacheNames = {
+                    CacheNames.NOTIFICATION_INBOX,
+                    CacheNames.NOTIFICATION_HISTORY,
+                    CacheNames.NOTIFICATION_UNREAD_COUNT
+            },
+            allEntries = true)
     public NotificationResponse markAsRead(UUID notificationId) {
 
         CurrentUser currentUser = currentUserService.getCurrentUser();
@@ -135,6 +168,13 @@ public class NotificationInboxService {
 
 
     @Transactional
+    @CacheEvict(
+            cacheNames = {
+                    CacheNames.NOTIFICATION_INBOX,
+                    CacheNames.NOTIFICATION_HISTORY,
+                    CacheNames.NOTIFICATION_UNREAD_COUNT
+            },
+            allEntries = true)
     public NotificationResponse markAsUnread(UUID notificationId) {
         CurrentUser currentUser = currentUserService.getCurrentUser();
         Notification notification = findUserNotification(notificationId, currentUser.getId());
@@ -150,6 +190,13 @@ public class NotificationInboxService {
      * Returns the number of records updated.
      */
     @Transactional
+    @CacheEvict(
+            cacheNames = {
+                    CacheNames.NOTIFICATION_INBOX,
+                    CacheNames.NOTIFICATION_HISTORY,
+                    CacheNames.NOTIFICATION_UNREAD_COUNT
+            },
+            allEntries = true)
     public int markAllAsRead() {
 
         CurrentUser currentUser = currentUserService.getCurrentUser();
@@ -167,6 +214,13 @@ public class NotificationInboxService {
      * Archiving does not delete the notification.
      */
     @Transactional
+    @CacheEvict(
+            cacheNames = {
+                    CacheNames.NOTIFICATION_INBOX,
+                    CacheNames.NOTIFICATION_HISTORY,
+                    CacheNames.NOTIFICATION_UNREAD_COUNT
+            },
+            allEntries = true)
     public NotificationResponse archive(UUID notificationId) {
 
         CurrentUser currentUser = currentUserService.getCurrentUser();
@@ -184,6 +238,13 @@ public class NotificationInboxService {
 
     /* Restore an archived notification. */
     @Transactional
+    @CacheEvict(
+            cacheNames = {
+                    CacheNames.NOTIFICATION_INBOX,
+                    CacheNames.NOTIFICATION_HISTORY,
+                    CacheNames.NOTIFICATION_UNREAD_COUNT
+            },
+            allEntries = true)
     public NotificationResponse restore(UUID notificationId) {
 
         CurrentUser currentUser = currentUserService.getCurrentUser();

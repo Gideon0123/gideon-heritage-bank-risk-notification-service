@@ -28,7 +28,11 @@ public class NotificationPreferenceService {
     private final NotificationPreferenceRepository repository;
     private final CurrentUserService currentUserService;
 
-    @Cacheable(cacheNames = CacheNames.NOTIFICATION_PREFERENCES, key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys).userPage(@currentUserService.getCurrentUser().id, #page, #size, 'preferences')")
+    @Cacheable(
+            cacheNames = CacheNames.NOTIFICATION_PREFERENCES,
+            key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys).userPage" +
+                    "(@currentUserService.getCurrentUser().id, #page, #size, 'preferences')"
+    )
     public PagedResponse<NotificationPreferenceResponse> getMine(int page, int size) {
         validatePage(page, size);
         CurrentUser user = currentUserService.getCurrentUser();

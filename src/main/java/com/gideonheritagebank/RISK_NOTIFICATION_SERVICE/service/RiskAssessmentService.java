@@ -1,5 +1,9 @@
 package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service;
 
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheNames;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.RiskAssessmentRequest;
@@ -58,6 +62,7 @@ public class RiskAssessmentService {
     private int outboxMaxAttempts;
 
     @Transactional
+    @CacheEvict(cacheNames = {CacheNames.RISK_ASSESSMENTS, CacheNames.RISK_CASES}, allEntries = true)
     public RiskAssessmentResponse assess(RiskAssessmentRequest request) {
         var existing = assessmentRepository.findBySourceServiceAndSourceEventId(
                 request.sourceService(),
@@ -156,6 +161,11 @@ public class RiskAssessmentService {
         return response;
     }
 
+    @Cacheable(
+            cacheNames = CacheNames.RISK_ASSESSMENTS,
+            key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys)" +
+                    ".page('risk-assessments', #page, #size, #level)"
+    )
     public PagedResponse<RiskAssessmentResponse> getAssessments(
             int page,
             int size,
@@ -176,6 +186,11 @@ public class RiskAssessmentService {
         return PagedResponse.from(results.map(this::toResponse));
     }
 
+    @Cacheable(
+            cacheNames = CacheNames.RISK_ASSESSMENTS,
+            key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys)." +
+                    "resource('risk-assessments', #id)"
+    )
     public RiskAssessmentResponse getAssessment(UUID id) {
         RiskAssessment assessment = assessmentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Risk assessment was not found."));

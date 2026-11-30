@@ -1,5 +1,9 @@
 package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service;
 
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheNames;
+
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.RiskRuleCreateRequest;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.RiskRuleUpdateRequest;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.RiskRuleResponse;
@@ -22,6 +26,11 @@ public class RiskRuleManagementService {
 
     private final RiskRuleRepository repository;
 
+    @Cacheable(
+            cacheNames = CacheNames.RISK_RULES,
+            key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys)." +
+                    "page('risk-rules', #page, #size, 'all')"
+    )
     public PagedResponse<RiskRuleResponse> getAll(int page, int size) {
 
         validatePage(page, size);
@@ -35,6 +44,7 @@ public class RiskRuleManagementService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.RISK_RULES, allEntries = true)
     public RiskRuleResponse create(RiskRuleCreateRequest request) {
         if (repository.findByRuleKey(request.ruleKey()).isPresent()) {
             throw new ConflictException(
@@ -58,6 +68,7 @@ public class RiskRuleManagementService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.RISK_RULES, allEntries = true)
     public RiskRuleResponse update(UUID id, RiskRuleUpdateRequest request) {
         RiskRule rule = find(id);
 
@@ -75,6 +86,7 @@ public class RiskRuleManagementService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.RISK_RULES, allEntries = true)
     public RiskRuleResponse activate(UUID id) {
         RiskRule rule = find(id);
         rule.activate();
@@ -82,6 +94,7 @@ public class RiskRuleManagementService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.RISK_RULES, allEntries = true)
     public RiskRuleResponse deactivate(UUID id) {
         RiskRule rule = find(id);
         rule.deactivate();

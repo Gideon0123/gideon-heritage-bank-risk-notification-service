@@ -1,5 +1,9 @@
 package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service;
 
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheNames;
+
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.RiskCaseAssignmentRequest;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.RiskCaseNoteRequest;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.RiskCaseUpdateRequest;
@@ -31,6 +35,11 @@ public class RiskCaseManagementService {
     private final RiskCaseNoteRepository noteRepository;
     private final CurrentUserService currentUserService;
 
+    @Cacheable(
+            cacheNames = CacheNames.RISK_CASES,
+            key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys)" +
+                    ".page('risk-cases', #page, #size, #status)"
+    )
     public PagedResponse<RiskCaseResponse> getCases(
             int page,
             int size,
@@ -51,11 +60,16 @@ public class RiskCaseManagementService {
         return PagedResponse.from(result.map(this::toResponse));
     }
 
+    @Cacheable(
+            cacheNames = CacheNames.RISK_CASES,
+            key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys).resource('risk-cases', #id)"
+    )
     public RiskCaseResponse get(UUID id) {
         return toResponse(find(id));
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.RISK_CASES, allEntries = true)
     public RiskCaseResponse update(UUID id, RiskCaseUpdateRequest request) {
         RiskCase riskCase = find(id);
         riskCase.updateStatus(request.status(), request.notes());
@@ -63,6 +77,7 @@ public class RiskCaseManagementService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.RISK_CASES, allEntries = true)
     public RiskCaseResponse assignValidated(
             UUID id,
             RiskCaseAssignmentRequest request
@@ -73,6 +88,7 @@ public class RiskCaseManagementService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.RISK_CASES, allEntries = true)
     public RiskCaseNoteResponse addNote(UUID id, RiskCaseNoteRequest request) {
         RiskCase riskCase = find(id);
         RiskCaseNote note = RiskCaseNote.create(

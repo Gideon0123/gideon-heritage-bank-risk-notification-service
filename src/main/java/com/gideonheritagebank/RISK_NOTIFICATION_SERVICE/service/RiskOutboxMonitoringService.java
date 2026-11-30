@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -25,8 +26,8 @@ public class RiskOutboxMonitoringService{
                 count(RiskOutboxStatus.DEAD_LETTERED),
 
                 repository.findFirstByStatusOrderByCreatedAtAsc(
-                        RiskOutboxStatus.PENDING
-                ).map(RiskDecisionOutbox::getCreatedAt).
+                                RiskOutboxStatus.PENDING
+                        ).map(RiskDecisionOutbox::getCreatedAt).
                         orElse(null),
 
                 repository.findFirstByStatusOrderByCreatedAtAsc(

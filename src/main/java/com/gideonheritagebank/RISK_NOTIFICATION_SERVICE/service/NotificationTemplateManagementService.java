@@ -1,5 +1,9 @@
 package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service;
 
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheNames;
+
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.NotificationTemplateCreateRequest;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.NotificationTemplateResponse;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.PagedResponse;
@@ -20,9 +24,13 @@ import java.util.UUID;
 public class NotificationTemplateManagementService {
 
     private static final int MAX_PAGE_SIZE = 100;
-
     private final NotificationTemplateRepository repository;
 
+    @Cacheable(
+            cacheNames = CacheNames.NOTIFICATION_TEMPLATES,
+            key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys)" +
+                    ".page('templates', #page, #size, 'all')"
+    )
     public PagedResponse<NotificationTemplateResponse> getAll(
             int page,
             int size
@@ -37,18 +45,24 @@ public class NotificationTemplateManagementService {
         );
     }
 
+    @Cacheable(
+            cacheNames = CacheNames.NOTIFICATION_TEMPLATES,
+            key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys).resource('templates', #id)"
+    )
     public NotificationTemplateResponse get(UUID id) {
         return NotificationTemplateResponse.from(find(id));
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_TEMPLATES, allEntries = true)
     public NotificationTemplateResponse createVersion(
             NotificationTemplateCreateRequest request
     ) {
         if (request.channel() == NotificationChannel.SMS
                 || request.channel() == NotificationChannel.PUSH) {
             throw new IllegalArgumentException(
-                    "Templates can currently be created only for EMAIL and IN_APP channels. SMS and PUSH delivery are not implemented."
+                    "Templates can currently be created only for EMAIL and IN_APP channels. " +
+                            "SMS and PUSH delivery are not implemented."
             );
         }
 
@@ -82,6 +96,7 @@ public class NotificationTemplateManagementService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_TEMPLATES, allEntries = true)
     public NotificationTemplateResponse activate(UUID id) {
         NotificationTemplate template = find(id);
 
@@ -97,6 +112,7 @@ public class NotificationTemplateManagementService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_TEMPLATES, allEntries = true)
     public NotificationTemplateResponse deactivate(UUID id) {
         NotificationTemplate template = find(id);
 

@@ -23,9 +23,7 @@ import java.util.concurrent.TimeoutException;
 public class NotificationOutboxPublisher {
 
     private final RabbitTemplate rabbitTemplate;
-
     private final NotificationOutboxProperties outboxProperties;
-
 
     public void publish(NotificationOutbox outbox) {
 
