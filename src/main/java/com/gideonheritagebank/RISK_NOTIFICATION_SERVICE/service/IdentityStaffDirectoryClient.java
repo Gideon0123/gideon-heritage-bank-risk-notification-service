@@ -4,7 +4,6 @@ import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.exception.AccessDeniedEx
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.exception.ConflictException;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.exception.DependencyUnavailableException;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.exception.ResourceNotFoundException;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
@@ -23,7 +22,6 @@ import java.util.Set;
 import java.util.UUID;
 
 @Component
-@RequiredArgsConstructor
 public class IdentityStaffDirectoryClient {
 
     private static final Set<String> ASSIGNABLE_STAFF_ROLES = Set.of(
@@ -31,13 +29,11 @@ public class IdentityStaffDirectoryClient {
             "RISK_OFFICER"
     );
 
-    private static final ParameterizedTypeReference<IdentityApiResponse
-            <StaffProfileSummary>> PROFILE_RESPONSE_TYPE = new ParameterizedTypeReference<>() {};
+    private static final ParameterizedTypeReference<IdentityApiResponse<StaffProfileSummary>>
+            PROFILE_RESPONSE_TYPE = new ParameterizedTypeReference<>() {};
 
     private static final ParameterizedTypeReference<IdentityApiResponse<StaffLifecycleSummary>>
             LIFECYCLE_RESPONSE_TYPE = new ParameterizedTypeReference<>() {};
-
-    private final RestClient.Builder restClientBuilder;
 
     @Value("${identity.service.base-url:http://localhost:8081}")
     private String identityServiceBaseUrl;
@@ -49,9 +45,9 @@ public class IdentityStaffDirectoryClient {
     private Duration readTimeout;
 
     /**
-     * Verifies the assignee against Identity Service before a case assignment.
-     * This method deliberately fails closed: if Identity Service cannot verify
-     * the staff member, no assignment is allowed.
+     * Verifies an assignee against Identity Service.
+     * The operation fails closed: if Identity Service cannot verify the
+     * assignee, the risk case must not be assigned.
      */
     public void requireActiveRiskStaff(UUID userId) {
 
@@ -63,62 +59,77 @@ public class IdentityStaffDirectoryClient {
 
         JwtAuthenticationToken caller = requireAdminJwt();
 
-        IdentityApiResponse<StaffProfileSummary> profileResponse;
-        IdentityApiResponse<StaffLifecycleSummary> lifecycleResponse;
-
         try {
-            SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-
-            requestFactory.setConnectTimeout(connectTimeout);
-            requestFactory.setReadTimeout(readTimeout);
-
-            RestClient identityClient = restClientBuilder
-                    .baseUrl(identityServiceBaseUrl)
-                    .requestFactory(requestFactory)
-                    .build();
+            RestClient identityClient = buildIdentityClient();
 
             String authorization = "Bearer " + caller.getToken().getTokenValue();
 
-            profileResponse = identityClient.get()
-                    .uri(
-                            "/api/v1/identity/admin/staff-profiles/user/{userId}",
-                            userId
-                    )
-                    .header(HttpHeaders.AUTHORIZATION, authorization)
-                    .retrieve()
-                    .body(PROFILE_RESPONSE_TYPE);
+            IdentityApiResponse<StaffProfileSummary> profileResponse =
+                    identityClient.get()
+                            .uri(
+                                    "/api/v1/identity/admin/staff-profiles/user/{userId}",
+                                    userId
+                            )
+                            .header(HttpHeaders.AUTHORIZATION, authorization)
+                            .retrieve()
+                            .body(PROFILE_RESPONSE_TYPE);
 
-            lifecycleResponse = identityClient.get()
-                    .uri(
-                            "/api/v1/identity/admin/staff/{userId}/lifecycle/status",
-                            userId
-                    )
-                    .header(HttpHeaders.AUTHORIZATION, authorization)
-                    .retrieve()
-                    .body(LIFECYCLE_RESPONSE_TYPE);
+            IdentityApiResponse<StaffLifecycleSummary> lifecycleResponse =
+                    identityClient.get()
+                            .uri(
+                                    "/api/v1/identity/admin/staff/{userId}/lifecycle/status",
+                                    userId
+                            )
+                            .header(HttpHeaders.AUTHORIZATION, authorization)
+                            .retrieve()
+                            .body(LIFECYCLE_RESPONSE_TYPE);
+
+            validateResponses(userId, profileResponse, lifecycleResponse);
 
         } catch (HttpClientErrorException.NotFound exception) {
+
             throw new ResourceNotFoundException(
                     "The specified assignee does not have a staff identity/profile in Identity Service."
             );
 
         } catch (
-                HttpClientErrorException.Unauthorized
-                | HttpClientErrorException.Forbidden exception
+                HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden exception
         ) {
+
             throw new DependencyUnavailableException(
                     "Identity Service rejected the staff verification request. " +
-                            "Ensure the caller has ADMIN access and the access token is valid.",
+                            "Check the caller's permissions and token.",
                     exception
             );
 
         } catch (RestClientException exception) {
+
             throw new DependencyUnavailableException(
-                    "Identity Service is unavailable. The risk case was not assigned" +
-                            " because the assignee could not be verified.",
+                    "Identity Service is unavailable. The risk case was not assigned because " +
+                            "the assignee could not be verified.",
                     exception
             );
         }
+    }
+
+    private RestClient buildIdentityClient() {
+
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+
+        requestFactory.setConnectTimeout(connectTimeout);
+        requestFactory.setReadTimeout(readTimeout);
+
+        return RestClient.builder()
+                .baseUrl(identityServiceBaseUrl)
+                .requestFactory(requestFactory)
+                .build();
+    }
+
+    private void validateResponses(
+            UUID requestedUserId,
+            IdentityApiResponse<StaffProfileSummary> profileResponse,
+            IdentityApiResponse<StaffLifecycleSummary> lifecycleResponse
+    ) {
 
         if (profileResponse == null
                 || !profileResponse.success()
@@ -128,25 +139,21 @@ public class IdentityStaffDirectoryClient {
                 || lifecycleResponse.data() == null) {
 
             throw new DependencyUnavailableException(
-                    "Identity Service returned an incomplete staff verification response." +
-                            " The risk case was not assigned."
+                    "Identity Service returned incomplete staff verification data."
             );
         }
 
         StaffProfileSummary profile = profileResponse.data();
         StaffLifecycleSummary lifecycle = lifecycleResponse.data();
 
-        if (!userId.equals(profile.userId())
-                || !userId.equals(lifecycle.userId())) {
+        if (!requestedUserId.equals(profile.userId())
+                || !requestedUserId.equals(lifecycle.userId())) {
 
             throw new DependencyUnavailableException(
-                    "Identity Service returned staff data that does not match the requested user ID."
+                    "Identity Service returned staff information for a different user."
             );
         }
 
-        // Employment and identity must both be active.
-        // The account must be enabled, verified and unlocked.
-        // Suspended and closed identities cannot receive assignments.
         if (!"ACTIVE".equalsIgnoreCase(profile.employmentStatus())
                 || !"ACTIVE".equalsIgnoreCase(lifecycle.employmentStatus())
                 || !"ACTIVE".equalsIgnoreCase(lifecycle.identityStatus())
@@ -157,18 +164,19 @@ public class IdentityStaffDirectoryClient {
                 || lifecycle.identityClosed()) {
 
             throw new ConflictException(
-                    "Only enabled, unlocked staff with ACTIVE identity " +
-                            "and employment status can be assigned to risk cases."
+                    "Only enabled, unlocked staff with ACTIVE identity and employment status " +
+                            "can be assigned to risk cases."
             );
         }
 
-        if (profile.staffRole() == null || !ASSIGNABLE_STAFF_ROLES.contains(
+        if (profile.staffRole() == null
+                || !ASSIGNABLE_STAFF_ROLES.contains(
                 profile.staffRole().toUpperCase(Locale.ROOT)
         )) {
 
             throw new ConflictException(
-                    "The selected staff member does not hold an authorized risk-case assignment role." +
-                            " ADMIN or RISK_OFFICER is required."
+                    "The selected staff member does not hold an" +
+                            " authorized risk-case assignment role."
             );
         }
     }
@@ -181,18 +189,20 @@ public class IdentityStaffDirectoryClient {
                 || !jwtAuthentication.isAuthenticated()) {
 
             throw new AccessDeniedException(
-                    "An authenticated administrator token is required to verify a risk-case assignee."
+                    "An authenticated administrator token is required."
             );
         }
 
-        boolean isAdmin = jwtAuthentication.getAuthorities().stream()
+        boolean isAdmin = jwtAuthentication.getAuthorities()
+                .stream()
                 .anyMatch(authority ->
                         "ROLE_ADMIN".equals(authority.getAuthority())
                 );
 
         if (!isAdmin) {
-
-            throw new AccessDeniedException("Only an administrator can assign a risk case.");
+            throw new AccessDeniedException(
+                    "Only an administrator can assign a risk case."
+            );
         }
 
         return jwtAuthentication;
