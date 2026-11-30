@@ -20,8 +20,7 @@ import java.io.IOException;
 import java.util.Map;
 
 @Component
-public class SecurityApiErrorHandler
-        implements AuthenticationEntryPoint, AccessDeniedHandler {
+public class SecurityApiErrorHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 
     private final ObjectMapper objectMapper;
 

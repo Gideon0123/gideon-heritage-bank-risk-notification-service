@@ -1,0 +1,94 @@
+package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service;
+
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.NotificationTemplateCreateRequest;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.NotificationTemplateResponse;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.entity.NotificationTemplate;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.exception.ResourceNotFoundException;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.repository.NotificationTemplateRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class NotificationTemplateManagementService {
+
+    private final NotificationTemplateRepository repository;
+
+    public List<NotificationTemplateResponse> getAll() {
+
+        return repository.findAllByOrderByTemplateKeyAscChannelAscLocaleAscVersionDesc().stream()
+                .map(NotificationTemplateResponse::from).toList();
+    }
+
+    public NotificationTemplateResponse get(UUID id) {
+
+        return NotificationTemplateResponse.from(find(id));
+    }
+
+    @Transactional
+    public NotificationTemplateResponse createVersion(
+            NotificationTemplateCreateRequest request
+    ) {
+        if (request.channel() == com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.enums.NotificationChannel.EMAIL
+                && (request.subjectTemplate() == null || request.subjectTemplate().isBlank())) {
+
+            throw new IllegalArgumentException("Email templates require a subject template.");
+        }
+
+        int nextVersion = repository.findMaxVersion(
+                request.templateKey(),
+                request.channel(),
+                request.locale()
+        ) + 1;
+
+        NotificationTemplate template = NotificationTemplate.create(
+                request.templateKey(),
+                request.channel(),
+                request.locale(),
+                nextVersion,
+                request.subjectTemplate(),
+                request.titleTemplate(),
+                request.bodyTemplate(),
+                request.contentFormat(),
+                request.description()
+        );
+
+        return NotificationTemplateResponse.from(repository.save(template));
+    }
+
+    @Transactional
+    public NotificationTemplateResponse activate(UUID id) {
+
+        NotificationTemplate template = find(id);
+
+        repository.deactivateVersions(
+                template.getTemplateKey(),
+                template.getChannel(),
+                template.getLocale()
+        );
+
+        template.activate();
+
+        return NotificationTemplateResponse.from(repository.save(template));
+    }
+
+    @Transactional
+    public NotificationTemplateResponse deactivate(UUID id) {
+
+        NotificationTemplate template = find(id);
+
+        template.deactivate();
+
+        return NotificationTemplateResponse.from(repository.save(template));
+    }
+
+    private NotificationTemplate find(UUID id) {
+        return repository.findById(id).orElseThrow(
+                () -> new ResourceNotFoundException("Notification template was not found.")
+        );
+    }
+}
