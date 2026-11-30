@@ -9,18 +9,21 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @OpenAPIDefinition(
         info = @Info(
-                title = "Gideon Heritage Bank - RISK NOTIFICATION Service API",
+                title = "Gideon Heritage Bank - Risk Notification Service API",
                 version = "1.0.0",
                 description = """
-                        REST API documentation for the Gideon Heritage Bank RISK NOTIFICATION Service.
+                        REST API documentation for the Gideon Heritage Bank Risk Notification Service.
 
-                        This service manages durable notifications, delivery preferences and history,
-                        versioned notification templates, configurable risk assessments, and risk cases.
+                        This service manages durable notifications, user notification preferences,
+                        delivery history, versioned notification templates, configurable risk rules,
+                        risk assessments, risk investigation cases and risk decision publication.
+
                         Authentication is performed using Identity Service JWT access tokens.
-                        Protected endpoints require a valid Bearer token; administrative operations
-                        additionally require the ADMIN role and risk operations require ADMIN or RISK_ANALYST.
-                        
-                       
+                        Protected endpoints require a valid Bearer token. Administrative operations
+                        require the documented administrative roles.
+
+                        State-changing REST operations require an Idempotency-Key request header.
+                        Reuse the same key only when retrying the same logical request.
                         """
         )
 )
@@ -29,7 +32,7 @@ import org.springframework.context.annotation.Configuration;
         type = SecuritySchemeType.HTTP,
         scheme = "bearer",
         bearerFormat = "JWT",
-        description = "Enter your JWT access token."
+        description = "Enter a valid Identity Service JWT access token."
 )
 public class OpenApiConfig {
 }
