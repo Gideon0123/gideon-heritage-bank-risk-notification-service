@@ -1,5 +1,8 @@
 package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service;
 
+import org.springframework.cache.annotation.CacheEvict;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheNames;
+
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.NotificationResponse;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.entity.NotificationDelivery;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.enums.NotificationChannel;
@@ -20,6 +23,7 @@ public class InAppDeliveryStateService {
     private final NotificationDeliveryRepository deliveryRepository;
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_DELIVERY_HISTORY, allEntries = true)
     public Optional<ClaimedInAppDelivery> claim(
             UUID deliveryId,
             UUID expectedNotificationId,
@@ -69,12 +73,14 @@ public class InAppDeliveryStateService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_DELIVERY_HISTORY, allEntries = true)
     public void markSent(UUID deliveryId, String workerId) {
         NotificationDelivery delivery = findOwnedProcessingDelivery(deliveryId, workerId);
         delivery.markSent("SPRING_WEBSOCKET_SIMPLE_BROKER", deliveryId.toString());
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_DELIVERY_HISTORY, allEntries = true)
     public void scheduleRetry(UUID deliveryId, String workerId) {
         NotificationDelivery delivery = findOwnedProcessingDelivery(deliveryId, workerId);
         if (!delivery.hasAttemptsRemaining()) {
@@ -88,6 +94,7 @@ public class InAppDeliveryStateService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_DELIVERY_HISTORY, allEntries = true)
     public void recoverExpired(UUID deliveryId, Instant now) {
         NotificationDelivery delivery = deliveryRepository.findByIdForUpdate(deliveryId)
                 .orElseThrow(() -> new IllegalStateException("In-app delivery was not found."));

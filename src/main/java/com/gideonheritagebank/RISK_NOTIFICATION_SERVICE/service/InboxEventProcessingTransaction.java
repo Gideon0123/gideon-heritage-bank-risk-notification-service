@@ -1,5 +1,8 @@
 package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service;
 
+import org.springframework.cache.annotation.CacheEvict;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheNames;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.entity.InboxEvent;
@@ -47,6 +50,7 @@ public class InboxEventProcessingTransaction {
      * Any failure rolls back all of these operations.
      */
     @Transactional
+    @CacheEvict(cacheNames = {CacheNames.NOTIFICATION_INBOX, CacheNames.NOTIFICATION_HISTORY, CacheNames.NOTIFICATION_UNREAD_COUNT}, allEntries = true)
     public void process(UUID inboxEventId) {
 
         InboxEvent inboxEvent = inboxEventRepository

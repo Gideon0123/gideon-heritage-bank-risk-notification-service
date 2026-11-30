@@ -1,5 +1,8 @@
 package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service;
 
+import org.springframework.cache.annotation.CacheEvict;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheNames;
+
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.config.NotificationEmailProperties;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.entity.NotificationDelivery;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.enums.NotificationChannel;
@@ -21,6 +24,7 @@ public class EmailDeliveryClaimService {
     private final NotificationEmailProperties properties;
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_DELIVERY_HISTORY, allEntries = true)
     public Optional<ClaimedEmailDelivery> claim(
             UUID deliveryId,
             UUID expectedNotificationId,

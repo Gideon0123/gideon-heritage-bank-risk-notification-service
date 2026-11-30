@@ -1,5 +1,8 @@
 package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service;
 
+import org.springframework.cache.annotation.CacheEvict;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheNames;
+
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.entity.NotificationDelivery;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.enums.NotificationDeliveryStatus;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.repository.NotificationDeliveryRepository;
@@ -21,6 +24,7 @@ public class EmailDeliveryStateService {
 
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_DELIVERY_HISTORY, allEntries = true)
     public void markSent(
             UUID deliveryId,
             String workerId,
@@ -50,6 +54,7 @@ public class EmailDeliveryStateService {
      * DEAD_LETTERED and no longer appears in the retry scan.
      */
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_DELIVERY_HISTORY, allEntries = true)
     public void scheduleRetry(
             UUID deliveryId,
             String workerId,
@@ -104,6 +109,7 @@ public class EmailDeliveryStateService {
      * - malformed MIME message
      */
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_DELIVERY_HISTORY, allEntries = true)
     public void markFailed(
             UUID deliveryId,
             String workerId,
@@ -127,6 +133,7 @@ public class EmailDeliveryStateService {
 
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_DELIVERY_HISTORY, allEntries = true)
     public void recoverExpiredLease(
             UUID deliveryId,
             Instant now
@@ -141,8 +148,7 @@ public class EmailDeliveryStateService {
             return;
         }
 
-        if (delivery.getStatus()
-                != NotificationDeliveryStatus.PROCESSING) {
+        if (delivery.getStatus() != NotificationDeliveryStatus.PROCESSING) {
             return;
         }
 
@@ -151,8 +157,7 @@ public class EmailDeliveryStateService {
             return;
         }
 
-        String error =
-                "Email worker lease expired before processing completed.";
+        String error = "Email worker lease expired before processing completed.";
 
         if (!delivery.hasAttemptsRemaining()) {
 
