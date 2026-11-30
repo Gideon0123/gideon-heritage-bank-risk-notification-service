@@ -131,6 +131,18 @@
 			<artifactId>spring-boot-starter-data-redis</artifactId>
 		</dependency>
 
+		<!-- Spring Cache abstraction backed by Redis -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-cache</artifactId>
+		</dependency>
+
+		<!-- Required for @Aspect-based Idempotency-Key interception -->
+		<!--		<dependency>-->
+		<!--			<groupId>org.springframework.boot</groupId>-->
+		<!--			<artifactId>spring-boot-starter-aop</artifactId>-->
+		<!--		</dependency>-->
+
 		<dependency>
 			<groupId>org.apache.commons</groupId>
 			<artifactId>commons-pool2</artifactId>
@@ -271,6 +283,7 @@
 
 				<configuration>
 					<release>${java.version}</release>
+					<parameters>true</parameters>
 
 					<annotationProcessorPaths>
 
