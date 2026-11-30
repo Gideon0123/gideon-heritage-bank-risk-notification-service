@@ -78,7 +78,7 @@ public class NotificationPreference {
             name = "enabled",
             nullable = false
     )
-    private boolean enabled = true;
+    private boolean enabled = false;
 
     /*
      * Optional quiet hours.
@@ -152,18 +152,17 @@ public class NotificationPreference {
         }
 
         if (channel == null) {
-            throw new IllegalArgumentException(
-                    "Notification channel is required."
-            );
+            throw new IllegalArgumentException("Notification channel is required.");
         }
 
-        NotificationPreference preference =
-                new NotificationPreference();
+        NotificationPreference preference = new NotificationPreference();
 
         preference.userId = userId;
         preference.category = category;
         preference.channel = channel;
-        preference.enabled = true;
+        // PUSH has no registered-device resolver/provider yet. Never opt a user
+        // into a channel that the service cannot currently deliver.
+        preference.enabled = channel != NotificationChannel.PUSH;
         preference.quietHoursEnabled = false;
         preference.timeZone = "Africa/Lagos";
 
