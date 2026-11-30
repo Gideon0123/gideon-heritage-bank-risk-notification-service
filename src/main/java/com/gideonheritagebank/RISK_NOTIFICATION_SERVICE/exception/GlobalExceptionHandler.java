@@ -65,6 +65,19 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(DependencyUnavailableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDependencyUnavailable(
+            DependencyUnavailableException exception,
+            HttpServletRequest request
+    ) {
+        return errorResponse(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                exception.getMessage(),
+                Map.of(),
+                request
+        );
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiResponse<Void>> handleIllegalArgument(
             IllegalArgumentException exception,

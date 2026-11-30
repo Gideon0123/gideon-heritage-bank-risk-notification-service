@@ -8,6 +8,7 @@ import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.PagedRespon
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.RiskCaseNoteResponse;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.RiskCaseResponse;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.enums.RiskCaseStatus;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service.RiskCaseAssignmentService;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service.RiskCaseManagementService;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.utils.TraceIdUtil;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,6 +31,7 @@ import java.util.UUID;
 public class RiskCaseController {
 
     private final RiskCaseManagementService caseService;
+    private final RiskCaseAssignmentService assignmentService;
 
     @GetMapping
     @Operation(summary = "Retrieve the risk investigation case queue.")
@@ -82,6 +84,7 @@ public class RiskCaseController {
     }
 
     @PatchMapping("/{id}/assignment")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<RiskCaseResponse>> assign(
             @PathVariable UUID id,
             @Valid @RequestBody RiskCaseAssignmentRequest body,
@@ -91,7 +94,7 @@ public class RiskCaseController {
                 ApiResponse.success(
                         "Risk case assigned.",
                         200,
-                        caseService.assign(id, body),
+                        assignmentService.assign(id, body),
                         request.getRequestURI(),
                         traceId(request)
                 )

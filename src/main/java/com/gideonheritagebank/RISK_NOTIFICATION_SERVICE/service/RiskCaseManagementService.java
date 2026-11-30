@@ -63,7 +63,10 @@ public class RiskCaseManagementService {
     }
 
     @Transactional
-    public RiskCaseResponse assign(UUID id, RiskCaseAssignmentRequest request) {
+    public RiskCaseResponse assignValidated(
+            UUID id,
+            RiskCaseAssignmentRequest request
+    ) {
         RiskCase riskCase = find(id);
         riskCase.assign(request.assignedTo());
         return toResponse(riskCase);
