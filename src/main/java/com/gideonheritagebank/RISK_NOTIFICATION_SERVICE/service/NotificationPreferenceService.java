@@ -1,7 +1,12 @@
 package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service;
 
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheNames;
+
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.NotificationPreferenceUpdateRequest;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.NotificationPreferenceResponse;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.PagedResponse;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.entity.CurrentUser;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.entity.NotificationPreference;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.enums.NotificationCategory;
@@ -9,6 +14,8 @@ import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.enums.NotificationChanne
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.repository.NotificationPreferenceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -21,16 +28,26 @@ public class NotificationPreferenceService {
     private final NotificationPreferenceRepository repository;
     private final CurrentUserService currentUserService;
 
-    public List<NotificationPreferenceResponse> getMine() {
+    @Cacheable(cacheNames = CacheNames.NOTIFICATION_PREFERENCES, key = "T(com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.cache.CacheKeys).userPage(@currentUserService.getCurrentUser().id, #page, #size, 'preferences')")
+    public PagedResponse<NotificationPreferenceResponse> getMine(int page, int size) {
+        validatePage(page, size);
         CurrentUser user = currentUserService.getCurrentUser();
 
-        return repository.findAllByUserId(user.getId())
-                .stream()
-                .map(NotificationPreferenceResponse::from)
-                .toList();
+        return PagedResponse.from(
+                repository.findAllByUserId(
+                                user.getId(),
+                                PageRequest.of(
+                                        page - 1,
+                                        size,
+                                        Sort.by(Sort.Order.asc("category"), Sort.Order.asc("channel"))
+                                )
+                        )
+                        .map(NotificationPreferenceResponse::from)
+        );
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_PREFERENCES, allEntries = true)
     public NotificationPreferenceResponse upsert(
             NotificationCategory category,
             NotificationChannel channel,
@@ -57,7 +74,9 @@ public class NotificationPreferenceService {
     }
 
     @Transactional
-    public List<NotificationPreferenceResponse> initializeDefaults() {
+    @CacheEvict(cacheNames = CacheNames.NOTIFICATION_PREFERENCES, allEntries = true)
+    public PagedResponse<NotificationPreferenceResponse> initializeDefaults(int page, int size) {
+        validatePage(page, size);
         CurrentUser user = currentUserService.getCurrentUser();
 
         for (NotificationCategory category : NotificationCategory.values()) {
@@ -88,7 +107,15 @@ public class NotificationPreferenceService {
             }
         }
 
-        return getMine();
+        return getMine(page, size);
+    }
+
+    private void validatePage(int page, int size) {
+        if (page < 1 || size < 1 || size > 100) {
+            throw new IllegalArgumentException(
+                    "Page must be at least 1 and size must be between 1 and 100."
+            );
+        }
     }
 
     private void validateChannel(
