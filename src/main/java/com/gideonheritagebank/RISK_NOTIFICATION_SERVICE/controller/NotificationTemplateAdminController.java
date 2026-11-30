@@ -1,5 +1,6 @@
 package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.controller;
 
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.PagedResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.NotificationTemplateCreateRequest;
@@ -27,14 +28,16 @@ public class NotificationTemplateAdminController {
     private final NotificationTemplateManagementService service;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<NotificationTemplateResponse>>> getAll(
+    public ResponseEntity<ApiResponse<PagedResponse<NotificationTemplateResponse>>> getAll(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
             HttpServletRequest request
     ) {
         return ResponseEntity.ok(
                 ApiResponse.success(
                         "Notification templates retrieved.",
                         200,
-                        service.getAll(),
+                        service.getAll(page, size),
                         request.getRequestURI(),
                         trace(request)
                 )

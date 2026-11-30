@@ -3,15 +3,16 @@ package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.RiskRuleCreateRequest;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.RiskRuleUpdateRequest;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.RiskRuleResponse;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.PagedResponse;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.entity.RiskRule;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.exception.ConflictException;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.exception.ResourceNotFoundException;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.repository.RiskRuleRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -21,17 +22,24 @@ public class RiskRuleManagementService {
 
     private final RiskRuleRepository repository;
 
-    public List<RiskRuleResponse> getAll() {
-        return repository.findAllByOrderByCreatedAtDesc()
-                .stream()
-                .map(RiskRuleResponse::from)
-                .toList();
+    public PagedResponse<RiskRuleResponse> getAll(int page, int size) {
+
+        validatePage(page, size);
+
+        return PagedResponse.from(
+                repository.findAllByOrderByCreatedAtDescIdDesc(
+                                PageRequest.of(page - 1, size)
+                        )
+                        .map(RiskRuleResponse::from)
+        );
     }
 
     @Transactional
     public RiskRuleResponse create(RiskRuleCreateRequest request) {
         if (repository.findByRuleKey(request.ruleKey()).isPresent()) {
-            throw new ConflictException("A risk rule with this key already exists.");
+            throw new ConflictException(
+                    "A risk rule with this key already exists."
+            );
         }
 
         RiskRule rule = RiskRule.create(
@@ -52,6 +60,7 @@ public class RiskRuleManagementService {
     @Transactional
     public RiskRuleResponse update(UUID id, RiskRuleUpdateRequest request) {
         RiskRule rule = find(id);
+
         rule.update(
                 request.name(),
                 request.description(),
@@ -61,6 +70,7 @@ public class RiskRuleManagementService {
                 request.severity(),
                 request.decision()
         );
+
         return RiskRuleResponse.from(rule);
     }
 
@@ -78,8 +88,18 @@ public class RiskRuleManagementService {
         return RiskRuleResponse.from(rule);
     }
 
+    private void validatePage(int page, int size) {
+        if (page < 1 || size < 1 || size > 100) {
+            throw new IllegalArgumentException(
+                    "Page must be at least 1 and size must be between 1 and 100."
+            );
+        }
+    }
+
     private RiskRule find(UUID id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Risk rule was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Risk rule was not found."
+                ));
     }
 }

@@ -3,6 +3,7 @@ package com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.controller;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.RiskRuleCreateRequest;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.request.RiskRuleUpdateRequest;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.ApiResponse;
+import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.PagedResponse;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.dto.response.RiskRuleResponse;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.service.RiskRuleManagementService;
 import com.gideonheritagebank.RISK_NOTIFICATION_SERVICE.utils.TraceIdUtil;
@@ -16,7 +17,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -30,10 +30,17 @@ public class RiskRuleAdminController {
 
     @GetMapping
     @Operation(summary = "List configurable risk rules.")
-    public ResponseEntity<ApiResponse<List<RiskRuleResponse>>> getAll(HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<PagedResponse<RiskRuleResponse>>> getAll(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request
+    ) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Risk rules retrieved.", 200, ruleService.getAll(),
-                request.getRequestURI(), traceId(request)
+                "Risk rules retrieved.",
+                200,
+                ruleService.getAll(page, size),
+                request.getRequestURI(),
+                traceId(request)
         ));
     }
 
