@@ -97,7 +97,12 @@ public class RiskAssessmentController {
                     description = "An unexpected server error occurred."
             )
     })
-    @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true, description = "Unique client-generated key used to safely retry this state-changing request.")
+    @Parameter(
+            name = "Idempotency-Key",
+            in = ParameterIn.HEADER,
+            required = true,
+            description = "Unique client-generated key used to safely retry this state-changing request."
+    )
     @PostMapping
     @Idempotent(ttlMinutes = 3)
     public ResponseEntity<ApiResponse<RiskAssessmentResponse>> assess(

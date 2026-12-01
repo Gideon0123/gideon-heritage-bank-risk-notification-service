@@ -236,7 +236,12 @@ public class NotificationTemplateAdminController {
                     description = "An unexpected server error occurred."
             )
     })
-    @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true, description = "Unique client-generated key used to safely retry this state-changing request.")
+    @Parameter(
+            name = "Idempotency-Key",
+            in = ParameterIn.HEADER,
+            required = true,
+            description = "Unique client-generated key used to safely retry this state-changing request."
+    )
     @PostMapping
     @Idempotent(ttlMinutes = 3)
     public ResponseEntity<ApiResponse<NotificationTemplateResponse>> create(
@@ -307,7 +312,12 @@ public class NotificationTemplateAdminController {
                     description = "An unexpected server error occurred."
             )
     })
-    @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true, description = "Unique client-generated key used to safely retry this state-changing request.")
+    @Parameter(
+            name = "Idempotency-Key",
+            in = ParameterIn.HEADER,
+            required = true,
+            description = "Unique client-generated key used to safely retry this state-changing request."
+    )
     @PatchMapping("/{id}/activate")
     @Idempotent(ttlMinutes = 3)
     public ResponseEntity<ApiResponse<NotificationTemplateResponse>> activate(
@@ -378,7 +388,12 @@ public class NotificationTemplateAdminController {
                     description = "An unexpected server error occurred."
             )
     })
-    @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true, description = "Unique client-generated key used to safely retry this state-changing request.")
+    @Parameter(
+            name = "Idempotency-Key",
+            in = ParameterIn.HEADER,
+            required = true,
+            description = "Unique client-generated key used to safely retry this state-changing request."
+    )
     @PatchMapping("/{id}/deactivate")
     @Idempotent(ttlMinutes = 3)
     public ResponseEntity<ApiResponse<NotificationTemplateResponse>> deactivate(

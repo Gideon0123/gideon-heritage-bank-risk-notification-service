@@ -124,7 +124,10 @@ public class NotificationController {
     }
 
 
-    @Operation(summary = "Retrieve the authenticated user's complete notification history, including archived and expired records.")
+    @Operation(
+            summary = "Retrieve the authenticated user's complete notification history, " +
+                    "including archived and expired records."
+    )
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200",
@@ -249,7 +252,6 @@ public class NotificationController {
 
             @PathVariable UUID notificationId,
             HttpServletRequest request
-
     ) {
 
         NotificationResponse response = notificationInboxService.getNotification(notificationId);
@@ -392,7 +394,12 @@ public class NotificationController {
                     description = "An unexpected server error occurred."
             )
     })
-    @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true, description = "Unique client-generated key used to safely retry this state-changing request.")
+    @Parameter(
+            name = "Idempotency-Key",
+            in = ParameterIn.HEADER,
+            required = true,
+            description = "Unique client-generated key used to safely retry this state-changing request."
+    )
     @PatchMapping("/{notificationId}/read")
     @Idempotent(ttlMinutes = 3)
     public ResponseEntity<ApiResponse<NotificationResponse>> markAsRead(
@@ -468,7 +475,12 @@ public class NotificationController {
                     description = "An unexpected server error occurred."
             )
     })
-    @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true, description = "Unique client-generated key used to safely retry this state-changing request.")
+    @Parameter(
+            name = "Idempotency-Key",
+            in = ParameterIn.HEADER,
+            required = true,
+            description = "Unique client-generated key used to safely retry this state-changing request."
+    )
     @PatchMapping("/{notificationId}/unread")
     @Idempotent(ttlMinutes = 3)
     public ResponseEntity<ApiResponse<NotificationResponse>> markAsUnread(
@@ -536,7 +548,12 @@ public class NotificationController {
                     description = "An unexpected server error occurred."
             )
     })
-    @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true, description = "Unique client-generated key used to safely retry this state-changing request.")
+    @Parameter(
+            name = "Idempotency-Key",
+            in = ParameterIn.HEADER,
+            required = true,
+            description = "Unique client-generated key used to safely retry this state-changing request."
+    )
     @PatchMapping("/read-all")
     @Idempotent(ttlMinutes = 3)
     public ResponseEntity<ApiResponse<Map<String, Integer>>> markAllAsRead(
@@ -611,7 +628,12 @@ public class NotificationController {
                     description = "An unexpected server error occurred."
             )
     })
-    @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true, description = "Unique client-generated key used to safely retry this state-changing request.")
+    @Parameter(
+            name = "Idempotency-Key",
+            in = ParameterIn.HEADER,
+            required = true,
+            description = "Unique client-generated key used to safely retry this state-changing request."
+    )
     @PatchMapping("/{notificationId}/archive")
     @Idempotent(ttlMinutes = 3)
     public ResponseEntity<ApiResponse<NotificationResponse>> archive(
@@ -687,7 +709,12 @@ public class NotificationController {
                     description = "An unexpected server error occurred."
             )
     })
-    @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true, description = "Unique client-generated key used to safely retry this state-changing request.")
+    @Parameter(
+            name = "Idempotency-Key",
+            in = ParameterIn.HEADER,
+            required = true,
+            description = "Unique client-generated key used to safely retry this state-changing request."
+    )
     @PatchMapping("/{notificationId}/restore")
     @Idempotent(ttlMinutes = 3)
     public ResponseEntity<ApiResponse<NotificationResponse>> restore(

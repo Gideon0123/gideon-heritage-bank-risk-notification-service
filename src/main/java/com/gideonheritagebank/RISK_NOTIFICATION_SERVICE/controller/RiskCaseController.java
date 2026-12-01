@@ -236,7 +236,12 @@ public class RiskCaseController {
                     description = "An unexpected server error occurred."
             )
     })
-    @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true, description = "Unique client-generated key used to safely retry this state-changing request.")
+    @Parameter(
+            name = "Idempotency-Key",
+            in = ParameterIn.HEADER,
+            required = true,
+            description = "Unique client-generated key used to safely retry this state-changing request."
+    )
     @PatchMapping("/{id}")
     @Idempotent(ttlMinutes = 3)
     public ResponseEntity<ApiResponse<RiskCaseResponse>> update(
@@ -255,7 +260,9 @@ public class RiskCaseController {
         );
     }
 
-    @Operation(summary = "Assign a risk case to an eligible active staff member verified by Identity Service.")
+    @Operation(
+            summary = "Assign a risk case to an eligible active staff member verified by Identity Service."
+    )
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200",
@@ -315,7 +322,12 @@ public class RiskCaseController {
                     description = "An unexpected server error occurred."
             )
     })
-    @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true, description = "Unique client-generated key used to safely retry this state-changing request.")
+    @Parameter(
+            name = "Idempotency-Key",
+            in = ParameterIn.HEADER,
+            required = true,
+            description = "Unique client-generated key used to safely retry this state-changing request."
+    )
     @PatchMapping("/{id}/assignment")
     @Idempotent(ttlMinutes = 3)
     @PreAuthorize("hasRole('ADMIN')")
@@ -392,7 +404,12 @@ public class RiskCaseController {
                     description = "An unexpected server error occurred."
             )
     })
-    @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true, description = "Unique client-generated key used to safely retry this state-changing request.")
+    @Parameter(
+            name = "Idempotency-Key",
+            in = ParameterIn.HEADER,
+            required = true,
+            description = "Unique client-generated key used to safely retry this state-changing request."
+    )
     @PostMapping("/{id}/notes")
     @Idempotent(ttlMinutes = 3)
     public ResponseEntity<ApiResponse<RiskCaseNoteResponse>> addNote(
