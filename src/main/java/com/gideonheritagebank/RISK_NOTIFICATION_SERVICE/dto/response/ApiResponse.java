@@ -17,21 +17,60 @@ public class ApiResponse<T> {
 
     @Builder.Default
 
-    @Schema(description = "UTC timestamp when the response was generated.", example = "2026-11-18T12:00:00Z", name = "timestamp")
+    @Schema(
+            description = "UTC timestamp when the response was generated.",
+            example = "2026-11-18T12:00:00Z",
+            name = "timestamp"
+    )
     private Instant timestamp = Instant.now();
-    @Schema(description = "Indicates whether the request completed successfully.", example = "true", name = "success")
+
+    @Schema(
+            description = "Indicates whether the request completed successfully.",
+            example = "true",
+            name = "success"
+    )
     private boolean success;
-    @Schema(description = "HTTP status code returned by the API.", example = "200", name = "status")
+
+    @Schema(
+            description = "HTTP status code returned by the API.",
+            example = "200",
+            name = "status"
+    )
     private int status;
-    @Schema(description = "Human-readable response message.", example = "Request completed successfully.", name = "message")
+
+    @Schema(
+            description = "Human-readable response message.",
+            example = "Request completed successfully.",
+            name = "message"
+    )
     private String message;
-    @Schema(description = "Response payload. Its structure depends on the endpoint.", example = "Endpoint-specific response payload", name = "data")
+
+    @Schema(
+            description = "Response payload. Its structure depends on the endpoint.",
+            example = "Endpoint-specific response payload",
+            name = "data"
+    )
     private T data;
-    @Schema(description = "Field-level or machine-readable errors. Empty when no field errors are present.", example = "{}", name = "errors")
+
+    @Schema(
+            description = "Field-level or machine-readable errors. Empty when no field errors are present.",
+            example = "{}",
+            name = "errors"
+    )
     private Map<String, String> errors;
-    @Schema(description = "Request path that produced this response.", example = "/api/v1/identity/customers/me", name = "path")
+
+    @Schema(
+            description = "Request path that produced this response.",
+            example = "/api/v1/identity/customers/me",
+            name = "path"
+    )
     private String path;
-    @Schema(description = "Request trace identifier. Use it when reporting an issue.", example = "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d", name = "traceId")
+
+    @Schema(
+            description = "Request trace identifier. Use it when reporting an issue.",
+            example = "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+            name = "traceId"
+    )
     private String traceId;
 
     public static <T> ApiResponse<T> success(
