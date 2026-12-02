@@ -1,0 +1,1935 @@
+{
+  "info": {
+    "_postman_id": "4c8b8e26-6a43-4c7a-9e7c-b4a9f44d0a11",
+    "name": "Gideon Heritage Bank - Risk Notification Service",
+    "description": "Controller-level API validation collection. Uses the API Gateway as the base URL. Fill accessToken and assignedStaffUserId before running. All state-changing requests receive a fresh Idempotency-Key automatically.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if ([\"POST\", \"PUT\", \"PATCH\", \"DELETE\"].includes(pm.request.method)) {",
+          "    const existingKey = pm.request.headers.get(\"Idempotency-Key\");",
+          "    if (!existingKey) {",
+          "        pm.request.headers.upsert({",
+          "            key: \"Idempotency-Key\",",
+          "            value: pm.variables.replaceIn(\"{{$guid}}\")",
+          "        });",
+          "    }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "page",
+      "value": "1"
+    },
+    {
+      "key": "size",
+      "value": "20"
+    },
+    {
+      "key": "category",
+      "value": "SECURITY"
+    },
+    {
+      "key": "notificationId",
+      "value": ""
+    },
+    {
+      "key": "deliveryId",
+      "value": ""
+    },
+    {
+      "key": "templateId",
+      "value": ""
+    },
+    {
+      "key": "riskRuleId",
+      "value": ""
+    },
+    {
+      "key": "assessmentId",
+      "value": ""
+    },
+    {
+      "key": "riskCaseId",
+      "value": ""
+    },
+    {
+      "key": "assignedStaffUserId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Notifications",
+      "item": [
+        {
+          "name": "Get notification inbox",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "One-based page number."
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Page size, maximum 100."
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "description": "Allowed sort field."
+                },
+                {
+                  "key": "direction",
+                  "value": "DESC",
+                  "description": "ASC or DESC."
+                },
+                {
+                  "key": "unreadOnly",
+                  "value": "false",
+                  "description": "Only unread notifications when true."
+                },
+                {
+                  "key": "archived",
+                  "value": "false",
+                  "description": "Include archived notifications when true."
+                }
+              ]
+            },
+            "description": "Retrieve the current user's inbox and capture its first notification ID when one exists."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });",
+                  "const responseBody = pm.response.json();\nif (responseBody && responseBody.data) {\n    const value = responseBody.data.content && responseBody.data.content.length ? responseBody.data.content[0].id : null;\n    if (value) pm.collectionVariables.set(\"notificationId\", value);\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get notification history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "One-based page number."
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Page size."
+                }
+              ]
+            },
+            "description": "Retrieve paginated notification history."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get one notification",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/{{notificationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires notificationId from the inbox response."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get unread notification count",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/unread/count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Retrieve the current user's unread count."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark notification as read",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires notificationId. Idempotency-Key is generated automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark notification as unread",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/unread",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires notificationId. Idempotency-Key is generated automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark all notifications as read",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Marks all active unread notifications as read.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Archive notification",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/archive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires notificationId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restore notification",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/restore",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires notificationId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Preferences",
+      "item": [
+        {
+          "name": "Get my notification preferences",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "One-based page number."
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Page size, maximum 100."
+                }
+              ]
+            },
+            "description": "Retrieve the authenticated user's channel preferences."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upsert EMAIL preference",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/preferences/{{category}}/EMAIL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Update a supported EMAIL preference.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true,\n  \"quietHoursEnabled\": true,\n  \"quietHoursStart\": \"22:00:00\",\n  \"quietHoursEnd\": \"07:00:00\",\n  \"timeZone\": \"Africa/Lagos\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Initialize default preferences",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/preferences/defaults",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "One-based page number."
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Page size, maximum 100."
+                }
+              ]
+            },
+            "description": "Creates missing defaults. PUSH defaults remain disabled; SMS is unsupported.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Delivery History",
+      "item": [
+        {
+          "name": "Get my delivery history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/deliveries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "One-based page number."
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Page size."
+                }
+              ]
+            },
+            "description": "Retrieve paginated delivery attempts for the current user."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });",
+                  "const responseBody = pm.response.json();\nif (responseBody && responseBody.data) {\n    const value = responseBody.data.content && responseBody.data.content.length ? responseBody.data.content[0].id : null;\n    if (value) pm.collectionVariables.set(\"deliveryId\", value);\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get one delivery history record",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/deliveries/{{deliveryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires deliveryId from delivery history."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Notification Templates",
+      "item": [
+        {
+          "name": "List notification templates",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/admin/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "One-based page number."
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Page size, maximum 100."
+                }
+              ]
+            },
+            "description": "ADMIN or SUPER_ADMIN required."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create notification template version",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/admin/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "ADMIN or SUPER_ADMIN required. Only EMAIL and IN_APP templates are supported.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateKey\": \"POSTMAN_TEST_TEMPLATE_{{$guid}}\",\n  \"channel\": \"EMAIL\",\n  \"locale\": \"en-NG\",\n  \"subjectTemplate\": \"Security alert for {{customerName}}\",\n  \"titleTemplate\": \"Security alert\",\n  \"bodyTemplate\": \"Hello {{customerName}}, we detected an event requiring your attention.\",\n  \"contentFormat\": \"PLAIN_TEXT\",\n  \"description\": \"Template created while validating Risk Notification APIs.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });",
+                  "const responseBody = pm.response.json();\nif (responseBody && responseBody.data) {\n    const value = responseBody.data.id;\n    if (value) pm.collectionVariables.set(\"templateId\", value);\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get notification template",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/admin/templates/{{templateId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires templateId returned by template creation."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Activate notification template",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/admin/templates/{{templateId}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires templateId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deactivate notification template",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/admin/templates/{{templateId}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires templateId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Risk Rules",
+      "item": [
+        {
+          "name": "List risk rules",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/admin/rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "One-based page number."
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Page size, maximum 100."
+                }
+              ]
+            },
+            "description": "ADMIN required."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create transaction amount risk rule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/admin/rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "ADMIN required. Creates a configurable risk rule.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ruleKey\": \"POSTMAN_TRANSACTION_AMOUNT_{{$guid}}\",\n  \"name\": \"Postman transaction amount rule\",\n  \"description\": \"Temporary rule for end-to-end controller validation.\",\n  \"signalType\": \"TRANSACTION_AMOUNT\",\n  \"operator\": \"GREATER_THAN\",\n  \"threshold\": 50000,\n  \"weight\": 80,\n  \"severity\": \"HIGH\",\n  \"decision\": \"REVIEW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });",
+                  "const responseBody = pm.response.json();\nif (responseBody && responseBody.data) {\n    const value = responseBody.data.id;\n    if (value) pm.collectionVariables.set(\"riskRuleId\", value);\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update risk rule",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/admin/rules/{{riskRuleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires riskRuleId from rule creation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Postman transaction amount rule\",\n  \"description\": \"Updated during API validation.\",\n  \"operator\": \"GREATER_THAN_OR_EQUAL\",\n  \"threshold\": 50000,\n  \"weight\": 85,\n  \"severity\": \"HIGH\",\n  \"decision\": \"REVIEW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Activate risk rule",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/admin/rules/{{riskRuleId}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires riskRuleId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deactivate risk rule",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/admin/rules/{{riskRuleId}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires riskRuleId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Risk Assessments",
+      "item": [
+        {
+          "name": "Create risk assessment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "ADMIN or RISK_ANALYST required. Create the rule first and activate it to exercise a REVIEW decision.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": null,\n  \"accountId\": null,\n  \"subjectId\": \"POSTMAN-TEST-SUBJECT\",\n  \"sourceService\": \"POSTMAN\",\n  \"sourceEventId\": \"{{$guid}}\",\n  \"transactionReference\": \"POSTMAN-TEST-TRANSACTION\",\n  \"signals\": [\n    {\n      \"type\": \"TRANSACTION_AMOUNT\",\n      \"value\": 100000,\n      \"detailsJson\": \"{\\\"currency\\\":\\\"NGN\\\",\\\"source\\\":\\\"Postman\\\"}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });",
+                  "const responseBody = pm.response.json();\nif (responseBody && responseBody.data) {\n    if (responseBody.data.id) pm.collectionVariables.set(\"assessmentId\", responseBody.data.id);\n    if (responseBody.data.caseId) pm.collectionVariables.set(\"riskCaseId\", responseBody.data.caseId);\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List risk assessments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "One-based page number."
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Page size."
+                },
+                {
+                  "key": "level",
+                  "value": "HIGH",
+                  "description": "Optional risk level filter."
+                }
+              ]
+            },
+            "description": "ADMIN or RISK_ANALYST required."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get one risk assessment",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/assessments/{{assessmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires assessmentId from assessment creation."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - Risk Cases",
+      "item": [
+        {
+          "name": "List risk cases",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "One-based page number."
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Page size."
+                },
+                {
+                  "key": "status",
+                  "value": "OPEN",
+                  "description": "Optional case status filter."
+                }
+              ]
+            },
+            "description": "ADMIN or RISK_ANALYST required."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });",
+                  "const responseBody = pm.response.json();\nif (responseBody && responseBody.data) {\n    const value = responseBody.data.content && responseBody.data.content.length ? responseBody.data.content[0].id : null;\n    if (value) pm.collectionVariables.set(\"riskCaseId\", value);\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get one risk case",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/cases/{{riskCaseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires riskCaseId from the case list or assessment response."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update risk case",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/cases/{{riskCaseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires riskCaseId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"INVESTIGATING\",\n  \"notes\": \"Investigation started during API validation.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assign risk case",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/cases/{{riskCaseId}}/assignment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "ADMIN required. assignedStaffUserId must identify an enabled, unlocked, verified, actively employed Identity Service staff member with ADMIN or RISK_OFFICER staff role.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignedTo\": \"{{assignedStaffUserId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add risk case note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/cases/{{riskCaseId}}/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Requires riskCaseId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Reviewed the source event and began investigation.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 - Operations",
+      "item": [
+        {
+          "name": "Get notification outbox monitoring snapshot",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/admin/operations/outbox",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "ADMIN required."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get risk decision outbox monitoring snapshot",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/risk/admin/operations/outbox",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "ADMIN required."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is successful\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"Standard API response envelope is present\", function () { const body = pm.response.json(); pm.expect(body).to.have.property(\"success\", true); pm.expect(body).to.have.property(\"status\"); pm.expect(body).to.have.property(\"timestamp\"); pm.expect(body).to.have.property(\"path\"); pm.expect(body).to.have.property(\"traceId\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
